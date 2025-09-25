@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Search Buddy</title>
+  <style>
+    /* Basic Netflix-style dark theme */
+    body {
+      margin: 0;
+      background-color: #141414;
+      color: #fff;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+    header {
+      background: #141414;
+      padding: 20px 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid #333;
+      gap: 20px;
+    }
+    #logo {
+      font-size: 28px;
+      font-weight: 700;
+      color: #e50914; /* Netflix red */
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #logo span {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      font-size: 24px;
+    }
+    #search-form {
+      width: 100%;
+      max-width: 600px;
+    }
+    #search-input {
+      width: 100%;
+      padding: 12px 20px;
+      font-size: 18px;
+      border-radius: 5px;
+      border: none;
+      outline: none;
+    }
+    main {
+      padding: 20px 40px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .movie-details {
+      display: flex;
+      gap: 30px;
+      margin-top: 30px;
+      background: #222;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 0 15px rgba(255,255,255,0.1);
+    }
+    .poster {
+      flex: 1;
+      max-width: 250px;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(255,255,255,0.2);
+    }
+    .poster img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .info {
+      flex: 2;
+      color: #ddd;
+    }
+    .info h2 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
+    .info p {
+      margin: 6px 0;
+      line-height: 1.4;
+    }
+    .label {
+      font-weight: 700;
+      color: #e50914; /* Netflix red */
+    }
+    .error-message {
+      text-align: center;
+      color: #e50914;
+      margin-top: 40px;
+      font-size: 24px;
+    }
+    footer {
+      margin: 60px 0;
+      text-align: center;
+      color: #555;
+      font-size: 14px;
+    }
+    a {
+      color: #e50914;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div id="logo">
+    🔍 <span>Search Buddy</span>
+  </div>
+  <form id="search-form">
+    <input
+      id="search-input"
+      type="text"
+      placeholder="Search for a movie..."
+      aria-label="Search for a movie"
+      autocomplete="off"
+      required
+    />
+  </form>
+</header>
+
+<main>
+  <div id="result"></div>
+</main>
+
+<footer>
+  Mini Netflix Search Demo | Data from <a href="http://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb API</a>
+</footer>
+
+<script>
+  const form = document.getElementById('search-form');
+  const input = document.getElementById('search-input');
+  const resultDiv = document.getElementById('result');
+
+  // Simulated OTT platform data based on movie title keywords (demo only)
+  const ottPlatformsData = {
+    'inception': ['Netflix', 'Amazon Prime', 'Hulu'],
+    'avengers': ['Disney+', 'Netflix'],
+    'joker': ['HBO Max', 'Amazon Prime'],
+    'parasite': ['Hulu', 'Netflix'],
+    'interstellar': ['Netflix', 'Amazon Prime'],
+    'default': ['Netflix', 'Amazon Prime', 'Disney+', 'Hulu']
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const movieName = input.value.trim();
+    if (!movieName) return;
+
+    resultDiv.innerHTML = `<p style="text-align:center; font-size:18px; color:#aaa;">Searching for "${movieName}"...</p>`;
+
+    try {
+      // Use your own API key here for more reliable usage
+      const apiKey = 'thewdb';
+      const url = `https://www.omdbapi.com/?apikey=${apiKey}&t=${encodeURIComponent(movieName)}&plot=full`;
+
+      const response = await fetch(url);
+      const data = await response.json();
+
+      if (data.Response === "False") {
+        resultDiv.innerHTML = `<p class="error-message">No results found for "${movieName}". Try another movie.</p>`;
+        return;
+      }
+
+      // Prepare OTT platforms (demo: match lower case movie name keywords)
+      let platforms = ottPlatformsData['default'];
+      for (const key in ottPlatformsData) {
+        if (movieName.toLowerCase().includes(key)) {
+          platforms = ottPlatformsData[key];
+          break;
+        }
+      }
+
+      resultDiv.innerHTML = `
+        <div class="movie-details">
+          <div class="poster">
+            <img src="${data.Poster !== 'N/A' ? data.Poster : 'https://via.placeholder.com/250x375?text=No+Image'}" alt="${data.Title} Poster" />
+          </div>
+          <div class="info">
+            <h2>${data.Title} (${data.Year})</h2>
+            <p><span class="label">Genre:</span> ${data.Genre}</p>
+            <p><span class="label">Director:</span> ${data.Director}</p>
+            <p><span class="label">Cast:</span> ${data.Actors}</p>
+            <p><span class="label">Plot:</span> ${data.Plot}</p>
+            <p><span class="label">Language:</span> ${data.Language}</p>
+            <p><span class="label">Box Office:</span> ${data.BoxOffice || 'N/A'}</p>
+            <p><span class="label">IMDB Rating:</span> ${data.imdbRating} / 10 (${data.imdbVotes} votes)</p>
+            <p><span class="label">Available on:</span> ${platforms.join(', ')}</p>
+          </div>
+        </div>
+      `;
+
+    } catch (err) {
+      resultDiv.innerHTML = `<p class="error-message">An error occurred while fetching movie data. Please try again later.</p>`;
+      console.error(err);
+    }
+  });
+</script>
+
+</body>
+</html>
